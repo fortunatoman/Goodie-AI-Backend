@@ -2,7 +2,7 @@ import { Response } from 'express'
 import { AuthRequest } from '../middleware/auth.middleware'
 import { messageService } from '../services/message.service'
 import { characterService } from '../services/character.service'
-import { chatService } from '../services/chats.service'
+import supabase from '../config/supabase'
 
 export const getMessages = async (req: AuthRequest, res: Response) => {
     try {
@@ -22,9 +22,11 @@ export const getMessages = async (req: AuthRequest, res: Response) => {
 export const sendMessage = async (req: AuthRequest, res: Response) => {
     try {
         const { chatId, content, characterId, timestamp } = req.body
+        const userId = req.user.id
 
-        // Get character profile for AI response
+        // Get character data for AI response and image generation
         let characterProfile = ''
+        let characterImgUrl = ''
         if (characterId) {
             try {
                 const characterData = await characterService.getCharacter(characterId)
@@ -32,6 +34,7 @@ export const sendMessage = async (req: AuthRequest, res: Response) => {
                 if (Array.isArray(characterData) && characterData.length > 0) {
                     const char = characterData[0] as any
                     characterProfile = char.chatProfile || ''
+                    characterImgUrl = char.imgUrl || ''
                 }
             } catch (error) {
                 console.error('Error fetching character:', error)
@@ -56,22 +59,62 @@ export const sendMessage = async (req: AuthRequest, res: Response) => {
             timestamp
         })
 
-        // Generate AI response using history before the new message
-        const aiResponse = await messageService.generateAIResponse(content, characterProfile, chatHistory)
+        // Check if user is asking for a photo
+        const isPhotoRequest = messageService.detectPhotoRequest(content)
+        console.log('Photo request detection:', { content, isPhotoRequest, hasCharacterImg: !!characterImgUrl })
+        let imageMessage = null
 
-        // Save AI message
-        const aiMessage = await messageService.createMessage({
-            chatId,
-            type: 'ai',
-            content: aiResponse,
-            timestamp: new Date().toISOString()
-        })
+        // Generate image if photo is requested
+        if (isPhotoRequest && characterImgUrl) {
+            try {
+                console.log('Photo request detected, generating image...')
+                const imagePrompt = messageService.extractImagePrompt(content, chatHistory)
+                console.log('Image prompt:', imagePrompt)
+                const imageResult = await messageService.generateImageFromChat(characterImgUrl, imagePrompt)
+                
+                if (imageResult.success && imageResult.imageUrl) {
+                    console.log('Image generated successfully:', imageResult.imageUrl)
+                    // Save image message
+                    imageMessage = await messageService.createMessage({
+                        chatId,
+                        type: 'ai',
+                        content: 'Here\'s the photo you requested!',
+                        timestamp: new Date().toISOString(),
+                        isImage: true,
+                        imageUrl: imageResult.imageUrl
+                    })
+                } else {
+                    console.error('Image generation failed:', imageResult.error)
+                }
+            } catch (imageError) {
+                console.error('Error generating image from chat:', imageError)
+                // Continue with text response even if image generation fails
+            }
+        } else if (isPhotoRequest && !characterImgUrl) {
+            console.log('Photo requested but character image not found. CharacterId:', characterId)
+        }
+
+        let aiMessage = null
+        if (!isPhotoRequest) {
+            const aiResponse = await messageService.generateAIResponse(content, characterProfile, chatHistory, isPhotoRequest && !!characterImgUrl)
+            aiMessage = await messageService.createMessage({
+                chatId,
+                type: 'ai',
+                content: aiResponse,
+                timestamp: new Date().toISOString()
+            })
+        }
+        // Generate AI response using history before the new message
+        // Pass isPhotoRequest flag so AI knows to respond positively about sending photo
+        // Pass true if photo was requested AND we have character image (even if generation failed, AI should be positive)
+
         
         res.status(200).json({
             success: true,
             data: {
                 userMessage,
-                aiMessage
+                aiMessage,
+                imageMessage
             }
         })
     } catch (error: any) {

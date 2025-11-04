@@ -1,5 +1,7 @@
 import supabase from '../config/supabase'
 import OpenAI from 'openai'
+import dotenv from 'dotenv'
+dotenv.config()
 
 const openai = new OpenAI({
     apiKey: process.env.OPENAI_API_KEY,
@@ -36,26 +38,34 @@ Format as JSON: { "visualDescription": "...", "chatProfile": "...", "name": "...
                 max_tokens: 1000,
                 response_format: { type: "json_object" }
             })
-
             const characterProfile = JSON.parse(response.choices[0].message.content || '{}')
 
             // Generate character image using DALL-E
-            // let imageUrl = ''
-            // if (characterProfile.visualDescription) {
-            //     try {
-            //         const imageResponse = await openai.images.generate({
-            //             model: "dall-e-3",
-            //             prompt: characterProfile.visualDescription,
-            //             n: 1,
-            //             size: "1024x1024",
-            //             quality: "standard"
-            //         })
-            //         imageUrl = imageResponse.data?.[0]?.url || ''
-            //     } catch (imageError) {
-            //         console.error("Error generating image:", imageError)
-            //         // Continue without image if generation fails
-            //     }
-            // }
+            let imageUrl = ''
+            if (characterProfile.visualDescription) {
+                try {
+                    const resp = await fetch('https://api.deepai.org/api/text2img', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'api-key': process.env.DEEPAI_API_KEY || ''
+                        },
+                        body: JSON.stringify({
+                            text: characterProfile.visualDescription,
+                            image_generator_version: "hd",
+                            width: "1024",
+                            height: "1024",
+                        })
+                    });
+
+                    const data = await resp.json();
+                    console.log(data, 'data')
+                    imageUrl = data.share_url || ''
+                } catch (imageError) {
+                    console.error("Error generating image:", imageError)
+                    // Continue without image if generation fails
+                }
+            }
 
             const { data, error } = await supabase.from('characters').insert({
                 attributes: characterData,
@@ -63,9 +73,9 @@ Format as JSON: { "visualDescription": "...", "chatProfile": "...", "name": "...
                 imgPrompt: characterProfile.visualDescription || '',
                 chatProfile: characterProfile.chatProfile || '',
                 introduction: characterProfile.introduction || '',
-                // imgUrl: imageUrl
+                imgUrl: imageUrl,
                 created_by: userId
-            })
+            }).select().single()
             if (error) {
                 throw error
             }
@@ -74,9 +84,10 @@ Format as JSON: { "visualDescription": "...", "chatProfile": "...", "name": "...
                 success: true,
                 data: {
                     name: characterProfile.name || 'Character',
-                    // image: imageUrl,
+                    image: imageUrl,
                     chatProfile: characterProfile.chatProfile || '',
-                    introduction: characterProfile.introduction || ''
+                    introduction: characterProfile.introduction || '',
+                    id: data?.id || ''
                 }
             }
         } catch (error) {
@@ -89,7 +100,7 @@ Format as JSON: { "visualDescription": "...", "chatProfile": "...", "name": "...
         if (error) {
             throw error
         }
-        return data
+        return data.filter((character: any) => character.created_by === null)
     },
     getCharacter: async (id: string) => {
         const { data, error } = await supabase.from('characters').select('*').eq('id', id)
