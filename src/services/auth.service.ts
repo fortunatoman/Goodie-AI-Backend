@@ -64,12 +64,14 @@ export class AuthService {
   }
 
   /**
-   * Get current user
+   * Get current user (uses admin SDK for server-side verification)
    */
   async getCurrentUser(token: string) {
     try {
-      const { data, error } = await supabase.auth.getUser(token)
-      if (error) throw error
+      const { data, error } = await supabaseAdmin.auth.getUser(token)
+      if (error || !data?.user) {
+        throw new Error('Invalid or expired token')
+      }
       return data.user
     } catch (error: any) {
       throw new Error(error.message || 'Failed to get user')
@@ -159,6 +161,22 @@ export class AuthService {
       return data
     } catch (error: any) {
       throw new Error(error.message || 'OTP verification failed')
+    }
+  }
+
+  /**
+   * Verify Supabase token (Google OAuth or any Supabase auth token)
+   * Uses admin SDK for server-side verification
+   */
+  async verifySupabaseToken(token: string) {
+    try {
+      const { data, error } = await supabaseAdmin.auth.getUser(token)
+      if (error || !data?.user) {
+        throw new Error('Invalid or expired token')
+      }
+      return data.user
+    } catch (error: any) {
+      throw new Error(error.message || 'Token verification failed')
     }
   }
 }

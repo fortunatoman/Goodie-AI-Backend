@@ -197,20 +197,45 @@ export class AuthController {
   }
 
   /**
-   * OAuth callback handler
+   * Verify Supabase Google Auth token (or any Supabase auth token)
    */
-  async oauthCallback(req: Request, res: Response) {
+  async verifyToken(req: Request, res: Response) {
     try {
-      // Handle OAuth callback
-      // Supabase will handle the OAuth flow, this is just for custom logic if needed
+      const auth = req.headers.authorization
+      if (!auth) {
+        return res.status(401).json({
+          success: false,
+          error: 'No authorization header'
+        })
+      }
+
+      const token = auth.split(' ')[1]
+      if (!token) {
+        return res.status(401).json({
+          success: false,
+          error: 'Malformed authorization header'
+        })
+      }
+
+      const user = await authService.verifySupabaseToken(token)
+
       return res.status(200).json({
         success: true,
-        message: 'OAuth authentication successful'
+        message: 'Token is valid',
+        data: {
+          user: {
+            id: user.id,
+            email: user.email,
+            email_verified: user.email_confirmed_at ? true : false,
+            user_metadata: user.user_metadata,
+            created_at: user.created_at
+          }
+        }
       })
     } catch (error: any) {
-      return res.status(400).json({
+      return res.status(401).json({
         success: false,
-        message: error.message || 'OAuth authentication failed'
+        error: error.message || 'Token verification failed'
       })
     }
   }
