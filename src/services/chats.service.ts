@@ -51,7 +51,8 @@ export const chatService = {
                 .insert({
                     chat_id: data.id,
                     type: 'user',
-                    content: content
+                    content: content,
+                    timestamp: new Date().toISOString()
                 })
                 .select()
                 .single()
@@ -70,30 +71,31 @@ export const chatService = {
         }
     },
 
-    // getOrCreateChat: async (content: string, characterId: string, userId: string) => {
-    //     try {
-    //         // Try to get existing chat
-    //         const chat = await chatService.getChat(characterId, userId)
-    //         return chat
-    //     } catch (error: any) {
-    //         // If chat doesn't exist, create it
-    //         if (error.code === 'PGRST116') { // Not found error
-    //             await chatService.createChat(content, characterId, userId)
-    //         }
-    //         throw error
-    //     }
-    // },
-
     deleteChat: async (chatId: string) => {
-        const { data, error } = await supabase
-            .from('chats')
-            .delete()
-            .eq('id', chatId)
+        try {
+            const { error: messagesError } = await supabase
+                .from('messages')
+                .delete()
+                .eq('chat_id', chatId)
+            if (messagesError) {
+                throw messagesError
+            }
+            const { error } = await supabase
+                .from('chats')
+                .delete()
+                .eq('id', chatId)
 
-        if (error) {
-            throw error
+            if (error) {
+                throw error
+            }
+            return {
+                success: true,
+                message: 'Chat deleted successfully',
+            }
+        } catch (error: any) {
+            console.error('Error deleting chat:', error)
+            throw new Error(error.message || 'Failed to delete chat')
         }
-        return data
     }
 }
 
