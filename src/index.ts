@@ -25,28 +25,7 @@ app.use(express.json()) // Parse JSON bodies
 app.use(express.urlencoded({ extended: true })) // Parse URL-encoded bodies
 
 // API Routes
-app.use('/api', router)
-
-// Root route
-app.get('/', (req, res) => {
-  res.json({
-    success: true,
-    message: 'Welcome to Goodie AI API',
-    version: '1.0.0',
-    endpoints: {
-      health: '/api/health',
-      auth: {
-        register: 'POST /api/auth/register',
-        login: 'POST /api/auth/login',
-        logout: 'POST /api/auth/logout',
-        me: 'GET /api/auth/me',
-        forgotPassword: 'POST /api/auth/forgot-password',
-        resetPassword: 'POST /api/auth/reset-password',
-        resendConfirmation: 'POST /api/auth/resend-confirmation'
-      }
-    }
-  })
-})
+app.use('/api/v1', router)
 
 // Error handlers (must be last)
 app.use(notFoundHandler)
@@ -59,14 +38,13 @@ app.listen(PORT, () => {
   ║                                        ║
   ║       Goodie AI Backend Server         ║
   ║                                        ║
-  ║   Port: ${PORT}                        ║
-  ║   Environment: ${config.nodeEnv}       ║
+  ║   Port: ${PORT}                           ║
+  ║   Environment: ${config.nodeEnv}             ║
   ║   Frontend: ${config.frontendUrl}      ║
   ║                                        ║
   ╚════════════════════════════════════════╝
   `)
   console.log(`📡 Server is running on http://localhost:${PORT}`)
-  console.log(`📚 API Documentation: http://localhost:${PORT}/`)
 })
 
 // Handle unhandled promise rejections
