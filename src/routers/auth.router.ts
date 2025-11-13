@@ -15,7 +15,9 @@ router.post('/register', registerValidation, authController.register)
 router.post('/login', loginValidation, authController.login)
 router.post('/forgot-password', emailValidation, authController.forgotPassword)
 router.post('/resend-confirmation', emailValidation, authController.resendConfirmation)
-router.get('/oauth/callback', authController.oauthCallback)
+
+// Token verification route (public endpoint to verify Supabase Google auth token)
+router.get('/oauth/verify-token', authController.verifyToken)
 
 // Protected routes
 router.post('/logout', authenticateToken, authController.logout)
