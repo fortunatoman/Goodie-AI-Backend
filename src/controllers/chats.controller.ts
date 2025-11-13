@@ -25,3 +25,13 @@ export const getChats = async (req: AuthRequest, res: Response) => {
         res.status(500).json({ success: false, message: 'Failed to get chats', error: error.message })
     }
 }
+
+export const deleteChat = async (req: AuthRequest, res: Response) => {
+    try {
+        const { chatId } = req.params
+        await chatService.deleteChat(chatId)
+        res.status(200).json({ success: true, message: 'Chat deleted successfully' })
+    } catch (error: any) {
+        res.status(500).json({ success: false, message: 'Failed to delete chat', error: error.message })
+    }
+}

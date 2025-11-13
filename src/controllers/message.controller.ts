@@ -21,17 +21,7 @@ export const getMessages = async (req: AuthRequest, res: Response) => {
 
 export const sendMessage = async (req: AuthRequest, res: Response) => {
     try {
-        const { chatId, content, characterId } = req.body
-        console.log(req.body)
-        const userId = req.user?.id || req.user?.sub || 'user' // Get user ID from JWT
-
-        // // Ensure chat exists (create if it doesn't)
-        // try {
-        //     await chatService.getOrCreateChat(chatId, userId, characterId)
-        // } catch (error) {
-        //     console.error('Error creating/getting chat:', error)
-        //     // Continue anyway - chat might not be required if messages table doesn't have foreign key
-        // }
+        const { chatId, content, characterId, timestamp } = req.body
 
         // Get character profile for AI response
         let characterProfile = ''
@@ -62,7 +52,8 @@ export const sendMessage = async (req: AuthRequest, res: Response) => {
         const userMessage = await messageService.createMessage({
             chatId,
             type: 'user',
-            content
+            content,
+            timestamp
         })
 
         // Generate AI response using history before the new message
@@ -72,7 +63,8 @@ export const sendMessage = async (req: AuthRequest, res: Response) => {
         const aiMessage = await messageService.createMessage({
             chatId,
             type: 'ai',
-            content: aiResponse
+            content: aiResponse,
+            timestamp: new Date().toISOString()
         })
         
         res.status(200).json({
@@ -91,10 +83,14 @@ export const sendMessage = async (req: AuthRequest, res: Response) => {
 export const deleteMessages = async (req: AuthRequest, res: Response) => {
     try {
         const { chatId } = req.params
-        await messageService.deleteMessages(chatId)
-        res.status(200).json({ success: true, message: 'Messages deleted successfully' })
+        const result = await messageService.deleteMessages(chatId)
+        if (result.success) {
+            res.status(200).json({ success: true, message: result.message })
+        } else {
+            res.status(500).json({ success: false, message: result.message })
+        }
     } catch (error: any) {
+        console.error('Error deleting messages:', error)
         res.status(500).json({ success: false, message: 'Failed to delete messages', error: error.message })
     }
 }
-
