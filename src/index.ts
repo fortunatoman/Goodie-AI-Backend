@@ -16,10 +16,7 @@ const PORT = config.port
 
 // Middleware
 app.use(helmet()) // Security headers
-app.use(cors({
-  origin: config.frontendUrl,
-  credentials: true
-})) // CORS
+app.use(cors({origin: "*"})) // CORS
 app.use(morgan('dev')) // Logging
 app.use(express.json()) // Parse JSON bodies
 app.use(express.urlencoded({ extended: true })) // Parse URL-encoded bodies
