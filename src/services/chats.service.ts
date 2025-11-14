@@ -50,7 +50,7 @@ export const chatService = {
                 .from('messages')
                 .insert({
                     chat_id: data.id,
-                    type: 'user',
+                    type: 'ai',
                     content: content,
                     timestamp: new Date().toISOString()
                 })
