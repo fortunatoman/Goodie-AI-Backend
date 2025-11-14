@@ -12,7 +12,7 @@ export const messageService = {
             .select('*')
             .eq('chat_id', chatId)
             .order('created_at', { ascending: true })
-        
+
         if (error) {
             throw error
         }
@@ -33,13 +33,13 @@ export const messageService = {
                 chat_id: messageData.chatId,
                 type: messageData.type,
                 content: messageData.content,
-                timestamp: messageData.timestamp || new Date().toISOString(),
+                timestamp: messageData.timestamp,
                 isImage: messageData.isImage || false,
                 imageUrl: messageData.imageUrl || null
             })
             .select()
             .single()
-        
+
         if (error) {
             throw error
         }
@@ -47,15 +47,22 @@ export const messageService = {
     },
 
     deleteMessages: async (chatId: string) => {
-        const { data, error } = await supabase
-            .from('messages')
-            .delete()
-            .eq('chat_id', chatId)
-        
-        if (error) {
-            throw error
+        try {
+            const { error } = await supabase.from('messages')
+                .delete()
+                .eq('chat_id', chatId)
+                .eq("isImage", false)
+            if (error) {
+                throw error
+            }
+            return {
+                success: true,
+                message: 'Messages deleted successfully'
+            }
+        } catch (error: any) {
+            console.error('Error deleting messages:', error)
+            throw new Error(error.message || 'Failed to delete messages')
         }
-        return data
     },
 
     generateAIResponse: async (userMessage: string, characterProfile: string, chatHistory: any[] = []) => {
