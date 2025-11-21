@@ -1,10 +1,12 @@
 import { Request, Response } from 'express'
 import { characterService } from '../services/character.service'
+import { AuthRequest } from '../middleware/auth.middleware'
 
-export const createCharacter = async (req: Request, res: Response) => {
+export const createCharacter = async (req: AuthRequest, res: Response) => {
     try {
         const characterData = req.body
-        const character = await characterService.createCharacter(characterData)
+        const userId = req.user?.id
+        const character = await characterService.createCharacter(characterData, userId)
         if (character.success) {
             res.status(200).json(character)
         } else {
