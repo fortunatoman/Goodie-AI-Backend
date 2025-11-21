@@ -6,7 +6,7 @@ const openai = new OpenAI({
 })
 
 export const characterService = {
-    createCharacter: async (characterData: any) => {
+    createCharacter: async (characterData: any, userId: string) => {
         try {
             // Simple, focused prompt for chat and image generation
             const prompt = `Create a character profile with these details:
@@ -63,7 +63,8 @@ Format as JSON: { "visualDescription": "...", "chatProfile": "...", "name": "...
                 imgPrompt: characterProfile.visualDescription || '',
                 chatProfile: characterProfile.chatProfile || '',
                 introduction: characterProfile.introduction || '',
-                // imageUrl: imageUrl
+                // imgUrl: imageUrl
+                created_by: userId
             })
             if (error) {
                 throw error
