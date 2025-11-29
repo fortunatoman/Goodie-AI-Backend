@@ -66,7 +66,6 @@ app.listen(PORT, () => {
   ╚════════════════════════════════════════╝
   `)
   console.log(`📡 Server is running on http://localhost:${PORT}`)
-  console.log(`🏥 Health check: http://localhost:${PORT}/api/health`)
   console.log(`📚 API Documentation: http://localhost:${PORT}/`)
 })
 
