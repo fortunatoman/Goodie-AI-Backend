@@ -35,3 +35,17 @@ export const deleteChat = async (req: AuthRequest, res: Response) => {
         res.status(500).json({ success: false, message: 'Failed to delete chat', error: error.message })
     }
 }
+
+export const getUserCollection = async (req: AuthRequest, res: Response) => {
+    try {
+        const userId = req.user.id
+        const result = await chatService.getUserCollection(userId)
+        if (result.success) {
+            res.status(200).json({ success: true, data: result.data })
+        } else {
+            res.status(500).json({ success: false, message: 'Failed to get collection' })
+        }
+    } catch (error: any) {
+        res.status(500).json({ success: false, message: 'Failed to get collection', error: error.message })
+    }
+}
